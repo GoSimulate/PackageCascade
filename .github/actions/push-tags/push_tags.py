@@ -26,7 +26,8 @@ def main() -> int:
             raise ValueError("Apply result contains an invalid tag name")
         refs.append(f"{ref}:{ref}")
     return subprocess.run([
-        "git", "-C", repository, "push", "--atomic", "--", os.environ["PACKAGECASCADE_REMOTE"], *refs,
+        "git", "-C", repository, "push", "--atomic", "--no-follow-tags",
+        "--", os.environ["PACKAGECASCADE_REMOTE"], *refs,
     ], check=False).returncode
 
 
