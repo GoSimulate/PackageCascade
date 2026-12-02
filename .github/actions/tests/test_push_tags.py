@@ -62,6 +62,15 @@ class PushTagsTests(unittest.TestCase):
         self.assertNotEqual(0, result.returncode)
         self.assertEqual(["First-v1.0.0"], self.remote_tags())
 
+    def test_follow_tags_setting_does_not_push_unrecorded_annotated_tags(self) -> None:
+        self.git("config", "push.followTags", "true")
+        self.git("tag", "-a", "Unrecorded-v1.0.0", "-m", "Unrecorded release")
+
+        result = self.push()
+
+        self.assertEqual(0, result.returncode, result.stderr)
+        self.assertEqual(["First-v1.0.0", "Second-v1.0.0"], self.remote_tags())
+
     def test_invalid_tag_does_not_push_any_tags(self) -> None:
         self.result.write_text(json.dumps({"CreatedTags": ["First-v1.0.0", "invalid:tag"]}))
 
