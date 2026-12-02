@@ -72,6 +72,62 @@ jobs:
 
 The example reads the SDK version from the consumer repository's `global.json`; configure SDK installation for your repository if it uses another method. Run your own tests before applying the plan. The apply action exposes `result-path` for subsequent publication or tag-push steps. Both actions accept an optional `repository` path; plan also accepts `configuration`, while apply accepts `include-symbols`.
 
+### Publish packages and push tags
+
+The `publish` action sends the `.nupkg` files recorded in an apply result to
+each selected feed. It does not publish `.snupkg` symbol archives. The caller
+installs the .NET SDK and provides feed authentication, including any trusted
+publishing login. Each feed has a `source` URL or configured NuGet source name
+and an optional `api-key`. NuGet configuration and credential providers remain
+available when an API key is not needed.
+
+Append these steps after `apply`. Use a PackageCascade revision containing the
+new actions; these examples track `main`:
+
+```yaml
+- uses: GoSimulate/PackageCascade/.github/actions/publish@main
+  with:
+    result-path: ${{ steps.apply.outputs.result-path }}
+    feeds: |
+      - source: https://api.nuget.org/v3/index.json
+        api-key: ${{ secrets.NUGET_API_KEY }}
+      - source: https://nuget.pkg.github.com/${{ github.repository_owner }}/index.json
+        api-key: ${{ github.token }}
+- uses: GoSimulate/PackageCascade/.github/actions/push-tags@main
+  with:
+    result-path: ${{ steps.apply.outputs.result-path }}
+```
+
+For this example, grant the job `contents: write` and `packages: write`, and
+retain checkout credentials so Git can push the tags. Both new actions install
+uv only when it is absent and run their helper scripts through uv.
+
+| Action | Input | Default | Meaning |
+| --- | --- | --- | --- |
+| `publish` | `result-path` | Required | Apply result JSON file. |
+| `publish` | `feeds` | Required | Non-empty YAML list of `source` and optional `api-key` entries. |
+| `publish` | `skip-duplicate` | `'true'` | Treat NuGet HTTP 409 responses as already published versions. |
+| `publish` | `FailOnNothingToPublish` | `'false'` | Fail when the apply result has an empty package list. |
+| `push-tags` | `result-path` | Required | Apply result JSON file. |
+| `push-tags` | `repository` | `.` | Local Git repository containing the tags created by apply. |
+| `push-tags` | `remote` | `origin` | Destination Git remote. |
+
+Neither action has outputs. Empty package and tag lists succeed without
+publishing or pushing anything. Set `FailOnNothingToPublish: 'true'` on `publish`
+to fail when there are no packages. Missing or malformed lists still fail.
+
+Publication stops on the first failed upload;
+packages already uploaded remain on their feeds. Existing versions are skipped
+by default so publication can be retried with the same apply result. Set
+`skip-duplicate: 'false'` to fail on duplicate versions. This uses
+[`dotnet nuget push`](https://learn.microsoft.com/en-us/dotnet/core/tools/dotnet-nuget-push).
+
+The tag action pushes only `CreatedTags` from the result, in one atomic Git
+push. Call it after all publication steps succeed. It does not force-update
+existing remote tags. The remote must support atomic pushes.
+
+### Build the CLI from source
+
 To build the CLI from source instead, install the SDK specified in this repository's `global.json` and run `dotnet build src/PackageCascade.Cli/PackageCascade.Cli.csproj -c Release`.
 
 Both commands default to the current directory as the Git repository; use `--repository` to select another. Planning defaults to `Release`; `plan --configuration Debug` or a custom configuration records that choice for apply. Add `apply --include-symbols` to generate `.snupkg` files. Apply writes JSON containing the output package paths and created tag names to standard output.

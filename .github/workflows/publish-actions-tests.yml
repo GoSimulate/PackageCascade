@@ -1,0 +1,65 @@
+name: Publishing action tests
+
+on:
+  pull_request:
+    paths:
+      - '.github/actions/publish/**'
+      - '.github/actions/push-tags/**'
+      - '.github/actions/tests/**'
+      - '.github/workflows/publish-actions-tests.yml'
+  push:
+    branches: [main]
+    paths:
+      - '.github/actions/publish/**'
+      - '.github/actions/push-tags/**'
+      - '.github/actions/tests/**'
+      - '.github/workflows/publish-actions-tests.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [blacksmith-2vcpu-ubuntu-2404, windows-2025, macos-15]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v6.0.0
+        with:
+          global-json-file: global.json
+      - uses: astral-sh/setup-uv@v10.3.0
+      - name: Test publication and atomic tag pushes locally
+        run: uv run --no-project python -m unittest discover -s .github/actions/tests -v
+      - name: Prepare local feeds and Git remote
+        run: uv run --no-project python .github/actions/tests/prepare_smoke.py
+      - uses: ./.github/actions/publish
+        with:
+          result-path: ${{ env.SMOKE_RESULT }}
+          feeds: ${{ env.SMOKE_FEEDS }}
+      - uses: ./.github/actions/push-tags
+        with:
+          result-path: ${{ env.SMOKE_RESULT }}
+          repository: ${{ env.SMOKE_REPOSITORY }}
+      - name: Verify both feeds and remote tags
+        shell: bash
+        run: |
+          uv run --no-project python - <<'PY'
+          import os
+          import subprocess
+          from pathlib import Path
+
+          root = Path(os.environ["SMOKE_ROOT"])
+          expected = (root / "Fixture.1.0.0.nupkg").read_bytes()
+          for feed in ("feed-one", "feed-two"):
+              packages = list((root / feed).rglob("*.nupkg"))
+              assert len(packages) == 1
+              assert packages[0].read_bytes() == expected
+          tags = subprocess.check_output(["git", "-C", str(root / "remote.git"), "tag", "--list"], text=True)
+          assert tags.splitlines() == ["Fixture-v1.0.0"]
+          PY
