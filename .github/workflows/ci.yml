@@ -13,24 +13,23 @@ jobs:
   select:
     runs-on: blacksmith-2vcpu-ubuntu-2404
     outputs:
-      run_tests: ${{ steps.changes.outputs.run }}
+      run_tests: ${{ fromJSON(steps.changes.outputs.changes).tests }}
     steps:
       - uses: actions/checkout@v7.0.1
         with:
           fetch-depth: 0
           persist-credentials: false
-      - name: Select relevant paths
+      - name: Detect relevant changes
         id: changes
-        env:
-          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
-        run: |
-          if [ "$GITHUB_EVENT_NAME" = workflow_dispatch ] || [ -z "$BASE_SHA" ] || [ "$BASE_SHA" = 0000000000000000000000000000000000000000 ]; then
-            echo 'run=true' >> "$GITHUB_OUTPUT"
-          elif [ -n "$(git diff --name-only "$BASE_SHA" HEAD -- src/ global.json .github/actions/ .github/workflows/ci.yml .github/workflows/cd.yml)" ]; then
-            echo 'run=true' >> "$GITHUB_OUTPUT"
-          else
-            echo 'run=false' >> "$GITHUB_OUTPUT"
-          fi
+        uses: GoSimulate/shared-workflows/actions/change-detection@main
+        with:
+          groups: |
+            tests:
+              - src/
+              - global.json
+              - .github/actions/
+              - .github/workflows/ci.yml
+              - .github/workflows/cd.yml
   test:
     needs: select
     if: needs.select.outputs.run_tests == 'true'
