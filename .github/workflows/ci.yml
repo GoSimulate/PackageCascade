@@ -25,6 +25,8 @@ jobs:
         with:
           groups: |
             tests:
+              - .editorconfig
+              - .archonanalysers
               - src/
               - global.json
               - .github/actions/
