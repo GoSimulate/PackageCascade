@@ -45,7 +45,10 @@ class FeedHandler(BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(json.dumps({
             "version": "3.0.0",
-            "resources": [{"@id": f"{self.server.url}/{feed}/push", "@type": "PackagePublish/2.0.0"}],
+            "resources": [
+                {"@id": f"{self.server.url}/{feed}/push", "@type": "PackagePublish/2.0.0"},
+                {"@id": f"{self.server.url}/{feed}/symbols", "@type": "SymbolPackagePublish/4.9.0"},
+            ],
         }).encode())
 
     def do_PUT(self) -> None:
@@ -123,6 +126,23 @@ class PublishTests(unittest.TestCase):
         for (_, _, body), package in zip(self.server.uploads, self.packages * 2):
             self.assertIn(package.read_bytes(), body)
         self.assertNotIn("fixture-key", result.stdout + result.stderr)
+
+    def test_publishes_companion_symbols_to_each_feed(self) -> None:
+        symbols = self.root / "First.1.0.0.snupkg"
+        create_package(symbols, "First")
+        with ZipFile(symbols, "a") as archive:
+            archive.writestr("lib/netstandard2.0/First.pdb", b"symbol-fixture")
+
+        result = self.publish()
+
+        self.assertEqual(0, result.returncode, result.stdout + result.stderr)
+        uploads = [(path, key, body) for path, key, body in self.server.uploads if path.endswith("/symbols")]
+        self.assertEqual([
+            ("/one/symbols", "first-fixture-key"),
+            ("/two/symbols", "second-fixture-key"),
+        ], [(path, key) for path, key, _ in uploads])
+        for _, _, body in uploads:
+            self.assertIn(symbols.read_bytes(), body)
 
     def test_feed_failure_stops_before_later_feeds(self) -> None:
         self.server.responses["/one/push"] = 403
