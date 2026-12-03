@@ -25,6 +25,5 @@ runtime/** -text -diff
 /.editorconfig gosim-canonical
 /.ort/evaluator.rules.kts gosim-canonical
 /.github/workflows/licence-compliance.yml gosim-canonical
-/.github/workflows/licence-compliance-comment.yml gosim-canonical
 /.gitattributes gosim-canonical
 /.github/workflows/canonical-file-guard.yml gosim-canonical
