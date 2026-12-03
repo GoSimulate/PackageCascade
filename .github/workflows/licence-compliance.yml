@@ -17,19 +17,8 @@ jobs:
         with:
           persist-credentials: false
       - name: Check licence policy
-        id: licence
         uses: GoSimulate/shared-workflows/actions/licence-compliance@main
         env:
           NuGetPackageSourceCredentials_gosimulate: ${{ secrets.GOSIM_PACKAGES_READ_TOKEN != '' && format('Username=GoSimulate;Password={0};ValidAuthenticationTypes=Basic', secrets.GOSIM_PACKAGES_READ_TOKEN) || '' }}
         with:
           package-curations-file: ${{ hashFiles('.ort/package-curations.yml') != '' && '.ort/package-curations.yml' || '' }}
-          pr-number: ${{ github.event.pull_request.number }}
-      - name: Upload licence results for PR reporting
-        if: ${{ !cancelled() && github.event_name == 'pull_request' && steps.licence.outputs.results-path != '' }}
-        uses: actions/upload-artifact@v7.0.2
-        with:
-          name: ort-licence-results
-          path: |
-            ${{ steps.licence.outputs.results-path }}/pr-number
-            ${{ steps.licence.outputs.results-path }}/outcome
-            ${{ steps.licence.outputs.results-path }}/evaluation-result.json
