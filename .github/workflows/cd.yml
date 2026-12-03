@@ -110,7 +110,7 @@ jobs:
         run: >-
           dotnet nuget push 'artifacts/packages/*.nupkg'
           --source "$PACKAGE_SOURCE"
-          --api-key "$GITHUB_TOKEN" --skip-duplicate --no-symbols
+          --api-key "$GITHUB_TOKEN" --skip-duplicate
       - name: Create GitHub release
         uses: ncipollo/release-action@v1.21.0
         with:

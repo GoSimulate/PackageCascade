@@ -69,7 +69,7 @@ def main() -> int:
             print(f"::add-mask::{masked}", flush=True)
     for feed in feeds:
         for package in packages:
-            command = ["dotnet", "nuget", "push", str(package), "--source", feed.source, "--no-symbols"]
+            command = ["dotnet", "nuget", "push", str(package), "--source", feed.source]
             if feed.api_key:
                 command.extend(["--api-key", feed.api_key])
             if skip_duplicate == "true":

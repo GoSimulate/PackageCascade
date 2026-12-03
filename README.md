@@ -75,7 +75,9 @@ The example reads the SDK version from the consumer repository's `global.json`; 
 ### Publish packages and push tags
 
 The `publish` action sends the `.nupkg` files recorded in an apply result to
-each selected feed. It does not publish `.snupkg` symbol archives. The caller
+each selected feed, including accompanying symbol packages through NuGet's
+symbol publishing support where the feed supports it. Use `include-symbols: true` on `apply` to generate
+them. The caller
 installs the .NET SDK and provides feed authentication, including any trusted
 publishing login. Each feed has a `source` URL or configured NuGet source name
 and an optional `api-key`. NuGet configuration and credential providers remain
