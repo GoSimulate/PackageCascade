@@ -99,8 +99,8 @@ new actions; these examples track `main`:
 ```
 
 For this example, grant the job `contents: write` and `packages: write`, and
-retain checkout credentials so Git can push the tags. Both new actions install
-uv only when it is absent and run their helper scripts through uv.
+retain checkout credentials so Git can push the tags. Both actions use
+`astral-sh/setup-uv` and run their helper scripts through uv.
 
 | Action | Input | Default | Meaning |
 | --- | --- | --- | --- |
