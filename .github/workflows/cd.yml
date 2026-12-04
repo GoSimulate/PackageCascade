@@ -80,17 +80,6 @@ jobs:
               mv "$output/PackageCascade.Cli" "$output/PackageCascade-$rid"
             fi
           done
-      - name: Generate release notes
-        id: notes
-        uses: requarks/changelog-action@v1.10.3
-        with:
-          token: ${{ github.token }}
-          fromTag: ${{ github.sha }}
-          toTag: ${{ needs.version.outputs.current }}
-          writeToFile: false
-          useGitmojis: false
-          includeRefIssues: false
-          excludeTypes: ''
       - name: NuGet trusted publishing login
         uses: NuGet/login@v1
         id: nuget-login
@@ -117,7 +106,8 @@ jobs:
           token: ${{ github.token }}
           tag: ${{ needs.version.outputs.next }}
           commit: ${{ github.sha }}
-          body: ${{ steps.notes.outputs.changes }}
+          generateReleaseNotes: true
+          generateReleaseNotesPreviousTag: ${{ needs.version.outputs.current }}
           artifacts: artifacts/packages/*.nupkg,artifacts/packages/*.snupkg,artifacts/cli/*/PackageCascade-*
           artifactErrorsFailBuild: true
           makeLatest: true
