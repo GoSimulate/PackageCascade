@@ -93,6 +93,7 @@ new actions; these examples track `main`:
 
 ```yaml
 - uses: GoSimulate/PackageCascade/.github/actions/publish@main
+  if: steps.plan.outputs.has-packages == 'true'
   with:
     result-path: ${{ steps.apply.outputs.result-path }}
     feeds: |
@@ -101,6 +102,7 @@ new actions; these examples track `main`:
       - source: https://nuget.pkg.github.com/${{ github.repository_owner }}/index.json
         api-key: ${{ github.token }}
 - uses: GoSimulate/PackageCascade/.github/actions/push-tags@main
+  if: steps.plan.outputs.has-packages == 'true'
   with:
     result-path: ${{ steps.apply.outputs.result-path }}
 ```
