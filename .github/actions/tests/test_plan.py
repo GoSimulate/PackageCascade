@@ -59,8 +59,8 @@ class PlanActionTests(unittest.TestCase):
     def run_plan(self, document: str) -> subprocess.CompletedProcess[str]:
         self.fixture.write_text(document)
         return subprocess.run(
-            [BASH, "-c", ACTION_SHELL], cwd=self.root, env=os.environ | {
-                "PATH": str(self.bin) + os.pathsep + os.environ["PATH"],
+            [BASH, "-c", 'export PATH="$PLAN_TEST_BIN:$PATH"\n' + ACTION_SHELL], cwd=self.root, env=os.environ | {
+                "PLAN_TEST_BIN": shell_path(self.bin),
                 "RUNNER_OS": "Linux",
                 "RUNNER_ARCH": "X64",
                 "RUNNER_TEMP": shell_path(self.root),
