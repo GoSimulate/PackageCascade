@@ -3,6 +3,7 @@ name: Publishing action tests
 on:
   pull_request:
     paths:
+      - '.github/actions/plan/**'
       - '.github/actions/publish/**'
       - '.github/actions/push-tags/**'
       - '.github/actions/tests/**'
@@ -10,6 +11,7 @@ on:
   push:
     branches: [main]
     paths:
+      - '.github/actions/plan/**'
       - '.github/actions/publish/**'
       - '.github/actions/push-tags/**'
       - '.github/actions/tests/**'
@@ -34,7 +36,7 @@ jobs:
         with:
           global-json-file: global.json
       - uses: astral-sh/setup-uv@v10.3.0
-      - name: Test publication and atomic tag pushes locally
+      - name: Test plan outputs, publication, and atomic tag pushes locally
         run: uv run --no-project python -m unittest discover -s .github/actions/tests -v
       - name: Prepare local feeds and Git remote
         run: uv run --no-project python .github/actions/tests/prepare_smoke.py

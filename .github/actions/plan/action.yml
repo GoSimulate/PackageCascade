@@ -19,6 +19,9 @@ outputs:
   plan-path:
     description: Absolute path to the generated plan JSON
     value: ${{ steps.run.outputs.plan-path }}
+  has-packages:
+    description: Whether the plan contains packages to release (true or false)
+    value: ${{ steps.run.outputs.has-packages }}
 
 runs:
   using: composite
@@ -64,8 +67,10 @@ runs:
         fi
         "$executable" "${arguments[@]}"
         test -s "$plan_path"
+        has_packages=$(jq -r 'if type == "object" and (.Packages | type) == "array" then (.Packages | length > 0) else error("Release plan must contain a Packages array") end' "$plan_path")
 
         if [[ "$RUNNER_OS" == Windows ]]; then
           plan_path="$(cygpath -w "$plan_path")"
         fi
         printf 'plan-path=%s\n' "$plan_path" >> "$output_file"
+        printf 'has-packages=%s\n' "$has_packages" >> "$output_file"

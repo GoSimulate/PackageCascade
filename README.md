@@ -63,12 +63,17 @@ jobs:
           version: <release-tag>
           solution: src/Example.slnx
       - id: apply
+        if: steps.plan.outputs.has-packages == 'true'
         uses: GoSimulate/PackageCascade/.github/actions/apply@<release-tag>
         with:
           version: <release-tag>
           plan-path: ${{ steps.plan.outputs.plan-path }}
           output-directory: artifacts/packages
 ```
+
+The plan action exposes `plan-path` and `has-packages`. The latter is the string
+`true` when the plan selects packages, or `false` when no release is needed.
+Use it to gate apply, publication, and tag pushes. The plan action requires jq.
 
 The example reads the SDK version from the consumer repository's `global.json`; configure SDK installation for your repository if it uses another method. Run your own tests before applying the plan. The apply action exposes `result-path` for subsequent publication or tag-push steps. Both actions accept an optional `repository` path; plan also accepts `configuration`, while apply accepts `include-symbols`.
 
@@ -88,6 +93,7 @@ new actions; these examples track `main`:
 
 ```yaml
 - uses: GoSimulate/PackageCascade/.github/actions/publish@main
+  if: steps.plan.outputs.has-packages == 'true'
   with:
     result-path: ${{ steps.apply.outputs.result-path }}
     feeds: |
@@ -96,6 +102,7 @@ new actions; these examples track `main`:
       - source: https://nuget.pkg.github.com/${{ github.repository_owner }}/index.json
         api-key: ${{ github.token }}
 - uses: GoSimulate/PackageCascade/.github/actions/push-tags@main
+  if: steps.plan.outputs.has-packages == 'true'
   with:
     result-path: ${{ steps.apply.outputs.result-path }}
 ```
