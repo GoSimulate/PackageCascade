@@ -146,11 +146,18 @@ are not supported. Keep credentials in environment variables where the signer
 supports them.
 
 After each signing command succeeds, the action runs
-`dotnet nuget verify <package> --all`. Every package must pass signing and verification before any
-feed receives an upload. A signing or verification failure stops publication.
+`dotnet nuget verify <package> --all`. Every package must pass signing and
+verification before any feed receives an upload. A signing or verification
+failure stops publication.
 Symbol packages are not passed to the signing command. The signing tool
 controls whether files inside each package are also signed. Choose a runner
 supported by your signer; enabling the hook does not create a separate job.
+
+Every retry invokes the signer again for all selected packages, including
+packages already signed during a previous attempt. Configure the signer to
+accept already-signed files, for example by verifying and retaining their
+signatures or replacing them. Otherwise, restore fresh unsigned packages
+before retrying. `skip-duplicate` applies to uploads and does not skip signing.
 
 Publication stops on the first failed upload;
 packages already uploaded remain on their feeds. Existing versions are skipped
