@@ -115,6 +115,7 @@ retain checkout credentials so Git can push the tags. Both actions use
 | --- | --- | --- | --- |
 | `publish` | `result-path` | Required | Apply result JSON file. |
 | `publish` | `feeds` | Required | Non-empty YAML list of `source` and optional `api-key` entries. |
+| `publish` | `sign-command` | Empty | Optional YAML argument list for an in-place package signer. |
 | `publish` | `skip-duplicate` | `'true'` | Treat NuGet HTTP 409 responses as already published versions. |
 | `publish` | `FailOnNothingToPublish` | `'false'` | Fail when the apply result has an empty package list. |
 | `push-tags` | `result-path` | Required | Apply result JSON file. |
@@ -124,6 +125,39 @@ retain checkout credentials so Git can push the tags. Both actions use
 Neither action has outputs. Empty package and tag lists succeed without
 publishing or pushing anything. Set `FailOnNothingToPublish: 'true'` on `publish`
 to fail when there are no packages. Missing or malformed lists still fail.
+
+Signing is disabled when `sign-command` is omitted or empty. To enable it,
+install and authenticate your signing tool before calling `publish`, then
+supply its executable and arguments as a YAML list:
+
+```yaml
+    sign-command: |
+      - uv
+      - run
+      - --script
+      - .github/sign-package.py
+```
+
+The action appends one absolute `.nupkg` path to the command for each package
+in the apply result. The command runs without a shell and must sign that file
+in place. It inherits the publishing process's working directory and
+environment. Command arguments are literal; shell expansion and pipelines
+are not supported. Keep credentials in environment variables where the signer
+supports them.
+
+After each signing command succeeds, the action runs
+`dotnet nuget verify <package> --all`. Every package must pass signing and
+verification before any feed receives an upload. A signing or verification
+failure stops publication.
+Symbol packages are not passed to the signing command. The signing tool
+controls whether files inside each package are also signed. Choose a runner
+supported by your signer; enabling the hook does not create a separate job.
+
+Every retry invokes the signer again for all selected packages, including
+packages already signed during a previous attempt. Configure the signer to
+accept already-signed files, for example by verifying and retaining their
+signatures or replacing them. Otherwise, restore fresh unsigned packages
+before retrying. `skip-duplicate` applies to uploads and does not skip signing.
 
 Publication stops on the first failed upload;
 packages already uploaded remain on their feeds. Existing versions are skipped
