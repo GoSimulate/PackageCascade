@@ -33,8 +33,36 @@ jobs:
           patchList: fix,perf
           noNewCommitBehavior: silent
           noVersionBumpBehavior: silent
-  release:
+  test:
     needs: version
+    if: needs.version.outputs.version != ''
+    runs-on: blacksmith-2vcpu-ubuntu-2404
+    timeout-minutes: 15
+    env:
+      VERSION: ${{ needs.version.outputs.version }}
+      REPOSITORY_URL: ${{ github.server_url }}/${{ github.repository }}
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          ref: ${{ github.sha }}
+      - uses: actions/setup-dotnet@v6.0.0
+        with:
+          global-json-file: global.json
+      - name: Restore
+        run: dotnet restore src/PackageCascade.slnx
+      - name: Build
+        run: >-
+          dotnet build src/PackageCascade.slnx -c Release --no-restore
+          -p:Version="$VERSION" -p:ContinuousIntegrationBuild=true -p:RepositoryUrl="$REPOSITORY_URL"
+      - name: Test
+        run: dotnet test --solution src/PackageCascade.slnx -c Release --no-build --no-restore --report-trx --results-directory artifacts/test-results
+      - uses: actions/upload-artifact@v7.0.2
+        if: always()
+        with:
+          name: release-test-results
+          path: artifacts/test-results/
+  release:
+    needs: [version, test]
     if: needs.version.outputs.version != ''
     runs-on: windows-2025
     defaults:
@@ -61,8 +89,6 @@ jobs:
         run: >-
           dotnet build src/PackageCascade.slnx -c Release --no-restore
           -p:Version="$VERSION" -p:ContinuousIntegrationBuild=true -p:RepositoryUrl="$REPOSITORY_URL"
-      - name: Test
-        run: dotnet test --solution src/PackageCascade.slnx -c Release --no-build --no-restore --report-trx --results-directory artifacts/test-results
       - name: Pack
         run: >-
           dotnet pack src/PackageCascade.slnx
