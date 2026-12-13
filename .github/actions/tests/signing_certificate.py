@@ -9,6 +9,8 @@ import subprocess
 def signing_command(directory: Path) -> Iterator[list[str]]:
     certificate = directory / "signing fixture.pfx"
     environment = os.environ | {"SIGNING_FIXTURE_PFX": str(certificate)}
+    print("Creating the temporary Windows signing certificate and trust entry.", flush=True)
+    # CurrentUser root-store changes can display a blocking consent dialog.
     result = subprocess.run([
         "pwsh", "-NoProfile", "-NonInteractive", "-Command",
         "$ErrorActionPreference = 'Stop'; "
@@ -19,22 +21,23 @@ def signing_command(directory: Path) -> Iterator[list[str]]:
         "try { "
         "$password = ConvertTo-SecureString 'fixture-password' -AsPlainText -Force; "
         "Export-PfxCertificate -Cert $certificate -FilePath $env:SIGNING_FIXTURE_PFX -Password $password > $null; "
-        "$store = [System.Security.Cryptography.X509Certificates.X509Store]::new('Root', 'CurrentUser'); "
+        "$store = [System.Security.Cryptography.X509Certificates.X509Store]::new('Root', 'LocalMachine'); "
         "try { $store.Open('ReadWrite'); $store.Add($certificate) } finally { $store.Dispose() }; "
         "$certificate.Thumbprint "
         "} catch { "
         "Remove-Item ('Cert:\\CurrentUser\\My\\' + $certificate.Thumbprint) -ErrorAction SilentlyContinue; "
-        "Remove-Item ('Cert:\\CurrentUser\\Root\\' + $certificate.Thumbprint) -ErrorAction SilentlyContinue; throw }",
-    ], env=environment, check=True, capture_output=True, text=True)
+        "Remove-Item ('Cert:\\LocalMachine\\Root\\' + $certificate.Thumbprint) -ErrorAction SilentlyContinue; throw }",
+    ], env=environment, check=True, stdout=subprocess.PIPE, text=True, timeout=60)
     thumbprint = result.stdout.strip()
     try:
         yield ["dotnet", "nuget", "sign", "--certificate-path", str(certificate),
                "--certificate-password", "fixture-password", "--hash-algorithm", "SHA256"]
     finally:
+        print("Removing the temporary Windows signing certificate and trust entry.", flush=True)
         subprocess.run([
             "pwsh", "-NoProfile", "-NonInteractive", "-Command",
             "$ErrorActionPreference = 'Stop'; "
-            "foreach ($store in @('My', 'Root')) { "
-            "Remove-Item ('Cert:\\CurrentUser\\' + $store + '\\' + $env:SIGNING_FIXTURE_THUMBPRINT) }",
-        ], env=environment | {"SIGNING_FIXTURE_THUMBPRINT": thumbprint}, check=True)
+            "Remove-Item ('Cert:\\CurrentUser\\My\\' + $env:SIGNING_FIXTURE_THUMBPRINT); "
+            "Remove-Item ('Cert:\\LocalMachine\\Root\\' + $env:SIGNING_FIXTURE_THUMBPRINT)",
+        ], env=environment | {"SIGNING_FIXTURE_THUMBPRINT": thumbprint}, check=True, timeout=30)
         certificate.unlink(missing_ok=True)
