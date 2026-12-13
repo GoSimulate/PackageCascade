@@ -36,7 +36,10 @@ jobs:
   release:
     needs: version
     if: needs.version.outputs.version != ''
-    runs-on: blacksmith-2vcpu-ubuntu-2404
+    runs-on: windows-2025
+    defaults:
+      run:
+        shell: bash
     timeout-minutes: 20
     permissions:
       contents: write
@@ -80,6 +83,19 @@ jobs:
               mv "$output/PackageCascade.Cli" "$output/PackageCascade-$rid"
             fi
           done
+      - name: Log in to Azure for signing
+        uses: azure/login@v3.1.0
+        with:
+          client-id: ${{ vars.AZURE_SIGNING_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+      - name: Sign packages and embedded assemblies
+        uses: GoSimulate/shared-workflows/actions/sign-nuget@main
+        with:
+          packages-directory: artifacts/packages
+          endpoint: https://neu.codesigning.azure.net/
+          signing-account-name: gosimulate
+          certificate-profile-name: public-trust
       - name: NuGet trusted publishing login
         uses: NuGet/login@v1
         id: nuget-login
