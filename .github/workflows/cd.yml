@@ -122,8 +122,8 @@ jobs:
           client-id: ${{ vars.AZURE_SIGNING_CLIENT_ID }}
           tenant-id: ${{ vars.AZURE_TENANT_ID }}
           subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
-      - name: Sign packages and embedded assemblies
-        uses: GoSimulate/shared-workflows/actions/sign-nuget@main
+      - name: Sign embedded assemblies
+        uses: GoSimulate/shared-workflows/actions/sign-nuget-assemblies@main
         with:
           packages-directory: artifacts/packages
           endpoint: https://neu.codesigning.azure.net/
