@@ -8,6 +8,9 @@ inputs:
   feeds:
     description: YAML list of feeds, each with source and an optional api-key.
     required: true
+  sign-command:
+    description: Optional YAML argument list for an in-place signer. Each package path is appended; signed packages must pass dotnet nuget verify before any uploads.
+    default: ''
   skip-duplicate:
     description: Treat an already published package version as success.
     default: 'true'
@@ -24,6 +27,7 @@ runs:
       env:
         PACKAGECASCADE_RESULT_PATH: ${{ inputs.result-path }}
         PACKAGECASCADE_FEEDS: ${{ inputs.feeds }}
+        PACKAGECASCADE_SIGN_COMMAND: ${{ inputs.sign-command }}
         PACKAGECASCADE_SKIP_DUPLICATE: ${{ inputs.skip-duplicate }}
         PACKAGECASCADE_FAIL_ON_NOTHING_TO_PUBLISH: ${{ inputs.FailOnNothingToPublish }}
       run: uv run --script "$GITHUB_ACTION_PATH/publish.py"

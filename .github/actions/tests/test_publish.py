@@ -1,12 +1,15 @@
 import json
 import os
 import subprocess
+import sys
 import tempfile
 import threading
 import unittest
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from zipfile import ZipFile
+
+from signing_certificate import signing_command
 
 
 SCRIPT = Path(__file__).resolve().parents[1] / "publish/publish.py"
@@ -100,12 +103,14 @@ class PublishTests(unittest.TestCase):
 
     def publish(
         self, feeds: str | None = None, skip_duplicate: str = "true", fail_on_nothing: str = "false",
+        sign_command: str = "",
     ) -> subprocess.CompletedProcess[str]:
         return subprocess.run(
             ["uv", "run", "--script", str(SCRIPT)], cwd=self.root,
             env=os.environ | {
                 "PACKAGECASCADE_RESULT_PATH": str(self.result),
                 "PACKAGECASCADE_FEEDS": json.dumps(self.feeds) if feeds is None else feeds,
+                "PACKAGECASCADE_SIGN_COMMAND": sign_command,
                 "PACKAGECASCADE_SKIP_DUPLICATE": skip_duplicate,
                 "PACKAGECASCADE_FAIL_ON_NOTHING_TO_PUBLISH": fail_on_nothing,
                 "GITHUB_ACTIONS": "false",
@@ -143,6 +148,60 @@ class PublishTests(unittest.TestCase):
         ], [(path, key) for path, key, _ in uploads])
         for _, _, body in uploads:
             self.assertIn(symbols.read_bytes(), body)
+
+    def test_invalid_sign_command_fails_before_any_upload_without_echoing_arguments(self) -> None:
+        for command in ("[]", '["tool", 123]', '["", "hidden-signing-secret"]',
+                        '["tool", "hidden-signing-secret"', "tool --password hidden-signing-secret"):
+            with self.subTest(command=command):
+                result = self.publish(sign_command=command)
+
+                self.assertNotEqual(0, result.returncode)
+                self.assertEqual([], self.server.uploads)
+                self.assertNotIn("hidden-signing-secret", result.stdout + result.stderr)
+
+    def test_failed_signing_hook_stops_before_any_upload(self) -> None:
+        script = self.root / "failing signer.py"
+        script.write_text("import sys\nraise SystemExit(7)\n")
+
+        result = self.publish(sign_command=json.dumps([sys.executable, str(script)]))
+
+        self.assertEqual(7, result.returncode, result.stdout + result.stderr)
+        self.assertEqual([], self.server.uploads)
+
+    def test_successful_hook_without_a_signature_is_rejected_before_any_upload(self) -> None:
+        script = self.root / "unsigned signer.py"
+        script.write_text("import sys\nraise SystemExit(0)\n")
+
+        result = self.publish(sign_command=json.dumps([sys.executable, str(script)]))
+
+        self.assertNotEqual(0, result.returncode)
+        self.assertIn("NU3004", result.stdout + result.stderr)
+        self.assertEqual([], self.server.uploads)
+
+    @unittest.skipUnless(sys.platform == "win32", "Uses a temporary Windows certificate trust store entry")
+    def test_signs_and_verifies_real_packages_before_publishing_to_each_feed(self) -> None:
+        with signing_command(self.root) as command:
+            result = self.publish(sign_command=json.dumps(command))
+
+        self.assertEqual(0, result.returncode, result.stdout + result.stderr)
+        self.assertEqual(4, len(self.server.uploads))
+        for package in self.packages:
+            with ZipFile(package) as archive:
+                self.assertIn(".signature.p7s", archive.namelist())
+        for (_, _, body), package in zip(self.server.uploads, self.packages * 2):
+            self.assertIn(package.read_bytes(), body)
+
+    @unittest.skipUnless(sys.platform == "win32", "Uses a temporary Windows certificate trust store entry")
+    def test_later_signing_failure_prevents_upload_of_already_signed_packages(self) -> None:
+        self.packages[1].write_bytes(b"invalid package archive")
+
+        with signing_command(self.root) as command:
+            result = self.publish(sign_command=json.dumps(command))
+
+        self.assertNotEqual(0, result.returncode)
+        with ZipFile(self.packages[0]) as archive:
+            self.assertIn(".signature.p7s", archive.namelist())
+        self.assertEqual([], self.server.uploads)
 
     def test_feed_failure_stops_before_later_feeds(self) -> None:
         self.server.responses["/one/push"] = 403

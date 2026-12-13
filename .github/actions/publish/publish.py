@@ -51,9 +51,25 @@ def read_packages(path: Path) -> list[Path]:
     return packages
 
 
+def read_sign_command(value: str) -> list[str]:
+    if not value.strip():
+        return []
+    try:
+        command = yaml.safe_load(value)
+    except yaml.YAMLError:
+        # Signing arguments can contain credentials; do not include parser diagnostics.
+        raise ValueError("sign-command must be a valid YAML argument list") from None
+    if (not isinstance(command, list) or not command
+            or not all(isinstance(argument, str) for argument in command)
+            or not command[0].strip()):
+        raise ValueError("sign-command must be a non-empty list of strings with a non-empty executable")
+    return command
+
+
 def main() -> int:
     feeds = read_feeds(os.environ["PACKAGECASCADE_FEEDS"])
     packages = read_packages(Path(os.environ["PACKAGECASCADE_RESULT_PATH"]))
+    sign_command = read_sign_command(os.environ.get("PACKAGECASCADE_SIGN_COMMAND", ""))
     skip_duplicate = os.environ["PACKAGECASCADE_SKIP_DUPLICATE"]
     if skip_duplicate not in {"true", "false"}:
         raise ValueError("skip-duplicate must be true or false")
@@ -67,6 +83,14 @@ def main() -> int:
         if feed.api_key and os.environ.get("GITHUB_ACTIONS") == "true":
             masked = feed.api_key.replace("%", "%25").replace("\r", "%0D").replace("\n", "%0A")
             print(f"::add-mask::{masked}", flush=True)
+    if sign_command:
+        for package in packages:
+            result = subprocess.run([*sign_command, str(package)], check=False)
+            if result.returncode:
+                return result.returncode
+            result = subprocess.run(["dotnet", "nuget", "verify", str(package), "--all"], check=False)
+            if result.returncode:
+                return result.returncode
     for feed in feeds:
         for package in packages:
             command = ["dotnet", "nuget", "push", str(package), "--source", feed.source]
