@@ -16,7 +16,7 @@ internal sealed class RepositoryFixture : IDisposable
 		Git = new(DirectoryPath);
 		Write(".gitignore", "**/bin/\n**/obj/\npackages/\nplan.json\n");
 		Write("global.json", """
-			{"sdk":{"version":"11.0.100-rc.2.26504.105","allowPrerelease":true,"rollForward":"latestPatch"}}
+			{"sdk":{"version":"11.0.101","allowPrerelease":false,"rollForward":"latestPatch"}}
 			""");
 		Write("NuGet.Config", "<configuration><packageSources><clear /></packageSources></configuration>");
 		Write("Directory.Build.props", "<Project><PropertyGroup><NuGetAudit>false</NuGetAudit></PropertyGroup></Project>");

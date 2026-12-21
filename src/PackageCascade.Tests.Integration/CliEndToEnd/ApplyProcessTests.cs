@@ -19,7 +19,7 @@ public sealed class ApplyProcessTests : IDisposable
 
 		File.WriteAllText(Path.Combine(_directory, ".gitignore"), "**/bin/\n**/obj/\n");
 		File.WriteAllText(Path.Combine(_directory, "global.json"), """
-			{"sdk":{"version":"11.0.100-rc.2.26504.105","allowPrerelease":true,"rollForward":"latestPatch"}}
+			{"sdk":{"version":"11.0.101","allowPrerelease":false,"rollForward":"latestPatch"}}
 			""");
 		File.WriteAllText(Path.Combine(_directory, "NuGet.Config"),
 			"<configuration><packageSources><clear /></packageSources></configuration>");

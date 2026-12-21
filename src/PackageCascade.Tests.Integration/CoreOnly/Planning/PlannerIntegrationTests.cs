@@ -96,17 +96,17 @@ public sealed class PlannerIntegrationTests
 		repository.AddProject("F");
 		repository.Write("solutions/nested/Packages.slnx", "<Solution><Project Path=\"../../src/F/F.csproj\" /></Solution>");
 		repository.Write("global.json", """
-			{"sdk":{"version":"11.0.100-rc.2.26504.105","allowPrerelease":true}}
+			{"sdk":{"version":"11.0.101","allowPrerelease":false}}
 			""");
 		repository.Commit("chore: initial project", ".");
 		repository.Tag("F", "1.2.3");
 
 		repository.Write("global.json", """
-			{"sdk":{"version":"11.0.100-rc.2.26504.105","allowPrerelease":true,"rollForward":"latestPatch"}}
+			{"sdk":{"version":"11.0.101","allowPrerelease":false,"rollForward":"latestPatch"}}
 			""");
 		Commit sdkChange = repository.Commit("build!: change root SDK policy", "global.json");
 		repository.Write("solutions/nested/global.json", """
-			{"sdk":{"version":"11.0.100-rc.2.26504.105","allowPrerelease":true}}
+			{"sdk":{"version":"11.0.101","allowPrerelease":false}}
 			""");
 		repository.Commit("chore: add nested SDK policy", "solutions/nested/global.json");
 
