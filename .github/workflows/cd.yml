@@ -25,7 +25,7 @@ jobs:
     steps:
       - name: Calculate next version
         id: semver
-        uses: ietf-tools/semver-action@v1.11.0
+        uses: ietf-tools/semver-action@v1.12.0
         with:
           token: ${{ github.token }}
           branch: ${{ github.sha }}
@@ -45,7 +45,7 @@ jobs:
       - uses: actions/checkout@v7.0.1
         with:
           ref: ${{ github.sha }}
-      - uses: actions/setup-dotnet@v6.0.0
+      - uses: actions/setup-dotnet@v6.1.0
         with:
           global-json-file: global.json
       - name: Cache NuGet packages
@@ -114,7 +114,7 @@ jobs:
       - uses: actions/checkout@v7.0.1
         with:
           ref: ${{ github.sha }}
-      - uses: actions/setup-dotnet@v6.0.0
+      - uses: actions/setup-dotnet@v6.1.0
         with:
           global-json-file: global.json
       - name: Download publication inputs
@@ -123,7 +123,7 @@ jobs:
           name: release-publication
           path: artifacts
       - name: Log in to Azure for signing
-        uses: azure/login@v3.1.0
+        uses: azure/login@v3.1.1
         with:
           client-id: ${{ vars.AZURE_SIGNING_CLIENT_ID }}
           tenant-id: ${{ vars.AZURE_TENANT_ID }}
