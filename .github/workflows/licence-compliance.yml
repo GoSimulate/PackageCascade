@@ -27,4 +27,5 @@ jobs:
         with:
           # Temporary inspector fixes for transitive dependencies and feeds without a catalogue URL.
           ort-image: ghcr.io/gosimulate/nuget-inspector-ort@sha256:f8bf2008e234f0c9b94d821c03a7cc9679e6276b334e4ad51f5ddce70e8a06a4
+          gosim-licence-definition-sha256: 0b3d6c3e65875c03e6053bcc7bd33ffccfa920005134548d8ba262d7dfff8269
           package-curations-file: ${{ hashFiles('.ort/package-curations.yml') != '' && '.ort/package-curations.yml' || '' }}
