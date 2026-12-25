@@ -1,0 +1,16 @@
+---
+key: gosim-proprietary
+short_name: GoSim Commercial Licence
+name: GoSim Commercial Licence
+category: Commercial
+owner: GoSim
+spdx_license_key: LicenseRef-GoSim-Proprietary
+---
+
+GoSim Commercial Licence
+
+Copyright (c) 2026 GoSim. All rights reserved.
+
+This software and its associated documentation are proprietary to GoSim.
+No permission is granted to use, copy, modify, distribute, or sublicense them
+outside GoSim without prior written permission from GoSim.
