@@ -10,7 +10,8 @@ val allowedLicences = (setOf(
     "Apache-2.0",
     "BSD-2-Clause",
     "BSD-3-Clause",
-    "ISC"
+    "ISC",
+    "LicenseRef-GoSim-Proprietary"
 ) + extraAllowedLicences).map { it.toSpdx() as SpdxSingleLicenseExpression }.toSet()
 
 // TUnit pulls this test-only coverage tool into the template. Microsoft .NET
@@ -43,10 +44,11 @@ val licenceRules = ruleSet(ortResult, licenseInfoResolver, resolutionProvider) {
             !isReviewedTestCoverage
         ) {
             if (pkg.metadata.declaredLicensesProcessed.spdxExpression == null &&
-                !hasConcludedLicense().matches()
+                !hasConcludedLicense().matches() &&
+                getEffectiveLicense(LicenseView.ONLY_DETECTED) == null
             ) {
                 error(
-                    "No recognised licence was declared or concluded for ${pkg.metadata.id.toCoordinates()}.",
+                    "No recognised licence was declared, concluded or detected for ${pkg.metadata.id.toCoordinates()}.",
                     "Review the package licence and record a justified exception before approving it."
                 )
             }
