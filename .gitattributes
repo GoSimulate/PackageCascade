@@ -24,6 +24,7 @@ runtime/** -text -diff
 /LICENSE gosim-canonical
 /CONTRIBUTORS.md gosim-canonical
 /.editorconfig gosim-canonical
+/.ort/scancode-licences/licenses/gosim-proprietary.LICENSE gosim-canonical
 /.ort/evaluator.rules.kts gosim-canonical
 /.github/workflows/licence-compliance.yml gosim-canonical
 /.gitattributes gosim-canonical
